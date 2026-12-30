@@ -27,7 +27,9 @@ def apply_case(client, case):
     if s.get("channels"):
         channels = []
         for ch in s["channels"]:
-            c = {"type": ch["type"], "address": ch["address"], "opted_in": ch.get("optedIn", True)}
+            c = {"type": ch["type"], "address": ch["address"]}
+            if "optedIn" in ch:
+                c["opted_in"] = ch["optedIn"]
             if "verified" in ch:
                 c["verified"] = ch["verified"]
             channels.append(c)

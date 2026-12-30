@@ -102,7 +102,11 @@ class Whisperr:
         channels: Optional[Sequence[Channel]] = None,
     ) -> None:
         """Associate traits/contact channels with a user. ``external_user_id``
-        is always explicit — pass the same id you use in :meth:`track`."""
+        is always explicit — pass the same id you use in :meth:`track`.
+
+        ``phone`` does not claim SMS consent. To record it, pass the number in
+        ``channels`` with an explicit ``opted_in``. When ``channels`` is set,
+        ``email``, ``phone`` and ``push_token`` are ignored."""
         if self._muted or not external_user_id:
             return
         self._enqueue(
@@ -277,7 +281,7 @@ def _build_channels(
     if email:
         out.append({"type": "email", "address": email, "opted_in": True})
     if phone:
-        out.append({"type": "sms", "address": phone, "opted_in": True})
+        out.append({"type": "sms", "address": phone})
     if push_token:
         out.append({"type": "push", "address": push_token, "opted_in": True})
     return out or None

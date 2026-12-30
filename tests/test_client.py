@@ -250,8 +250,52 @@ def test_transport_accepts_wire_shaped_explicit_channels(monkeypatch):
          "channels": [{"channel": "sms", "address": "+15551234567", "verified": True}]}
     )
     assert captured["body"]["channels"] == [
-        {"channel": "sms", "address": "+15551234567", "opted_in": True, "verified": True}
+        {"channel": "sms", "address": "+15551234567", "verified": True}
     ]
+
+
+def _identify_wire_channels(monkeypatch, **kwargs):
+    captured = {}
+    monkeypatch.setattr(urllib.request, "urlopen", _capture_urlopen(captured))
+    w = Whisperr(api_key="wrk_test", flush_interval=60)
+    try:
+        w.identify("u1", **kwargs)
+        w.flush()
+    finally:
+        w.shutdown()
+    return captured["body"]["channels"]
+
+
+def test_shortcuts_claim_consent_for_email_and_push_but_not_sms(monkeypatch):
+    channels = _identify_wire_channels(
+        monkeypatch, email="a@b.com", phone="+15551234567", push_token="tok"
+    )
+    assert channels == [
+        {"channel": "email", "address": "a@b.com", "opted_in": True},
+        {"channel": "sms", "address": "+15551234567"},
+        {"channel": "push", "address": "tok", "opted_in": True},
+    ]
+
+
+@pytest.mark.parametrize("key", ["type", "channel"])
+@pytest.mark.parametrize(
+    "channel,consent,expected",
+    [
+        ("sms", {}, {}),
+        (" SMS ", {}, {}),
+        ("sms", {"opted_in": None}, {}),
+        ("sms", {"opted_in": True}, {"opted_in": True}),
+        ("sms", {"opted_in": False}, {"opted_in": False}),
+        ("email", {}, {"opted_in": True}),
+        ("push", {}, {"opted_in": True}),
+        ("email", {"opted_in": False}, {"opted_in": False}),
+    ],
+)
+def test_explicit_channel_consent_on_the_wire(monkeypatch, key, channel, consent, expected):
+    channels = _identify_wire_channels(
+        monkeypatch, channels=[{key: channel, "address": "addr", **consent}]
+    )
+    assert channels == [{"channel": channel, "address": "addr", **expected}]
 
 
 @pytest.mark.parametrize("code,expected", [(401, "auth"), (403, "auth"), (429, "retry"), (500, "retry"), (400, "drop"), (422, "drop")])

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 - 2026-12-30
+
+- SMS consent is now explicit. The `phone` shortcut of `identify()` and an
+  `sms` entry in `channels` without `opted_in` no longer send
+  `opted_in: true`. They send no `opted_in`. Whisperr then keeps a new number
+  pending and keeps the stored consent of a known number.
+- To opt a number in, pass it in `channels` with `"opted_in": True`. An
+  explicit `True` or `False` is sent as before.
+- Email and push defaults do not change.
+
 ## 0.2.1 - 2026-10-16
 
 - Every request sends `User-Agent: whisperr-python/<version>`. Before, urllib
