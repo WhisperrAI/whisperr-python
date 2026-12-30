@@ -62,15 +62,7 @@ class Transport:
             body["preferred_channel"] = op["preferred_channel"]
         channels = op.get("channels")
         if channels:
-            body["channels"] = [
-                {
-                    "channel": c.get("type") or c["channel"],
-                    "address": c["address"],
-                    "opted_in": c.get("opted_in", True),
-                    **({"verified": c["verified"]} if "verified" in c else {}),
-                }
-                for c in channels
-            ]
+            body["channels"] = [_wire_channel(c) for c in channels]
         return self._post("/v1/identify", body)
 
     def _post(self, path: str, body: Any) -> SendResult:
@@ -95,3 +87,18 @@ class Transport:
         except Exception:
             # Network error / timeout — retry later.
             return "retry"
+
+
+def _wire_channel(c: Dict[str, Any]) -> Dict[str, Any]:
+    channel = c.get("type") or c["channel"]
+    wire = {"channel": channel, "address": c["address"]}
+    # SMS consent must be explicit. When opted_in is omitted, the server keeps a
+    # new number pending and keeps the stored consent of a known number.
+    # The server ignores case and spaces in channel names, so match that here.
+    if channel.strip().lower() != "sms":
+        wire["opted_in"] = c.get("opted_in", True)
+    elif c.get("opted_in") is not None:
+        wire["opted_in"] = c["opted_in"]
+    if "verified" in c:
+        wire["verified"] = c["verified"]
+    return wire

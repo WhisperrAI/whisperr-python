@@ -97,6 +97,26 @@ whisperr.identify("user_8842", traits={"app_language": "pt-BR"})
 The server keeps the last value you send. A server SDK never guesses the
 language: the process locale is not the user's language.
 
+## SMS consent
+
+The `phone` shortcut sends the number without consent. A new number stays
+pending, and a known number keeps its stored consent. To record the user's
+choice, pass the number in `channels` with `opted_in`:
+
+```python
+whisperr.identify(
+    "user_8842",
+    channels=[
+        {"type": "email", "address": "ada@example.com", "opted_in": True},
+        {"type": "sms", "address": "+15551234567", "opted_in": True},  # False opts the number out
+    ],
+)
+```
+
+When you pass `channels`, the SDK ignores the `email`, `phone` and `push_token`
+shortcuts. Put every address in `channels`. An `email` or `push` entry without
+`opted_in` is sent as opted in.
+
 ## Context the SDK adds
 
 Every event carries these keys in `context`:
